@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dinkum Licence Cost &amp; Prerequisite Planner</title>
+<style>
+  :root {
+    --bg: #15171e;
+    --panel: #1f222c;
+    --border: #363a48;
+    --text: #e8e9ee;
+    --muted: #949aad;
+    --accent: #4c8c6b;
+    --warn: #a2555a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  main {
+    max-width: 1020px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+  }
+  h1 {
+    font-size: 1.4rem;
+    margin: 0 0 4px;
+  }
+  h2 {
+    font-size: 1.1rem;
+    margin: 0 0 12px;
+  }
+  p.sub {
+    color: var(--muted);
+    margin: 0 0 24px;
+    font-size: 0.9rem;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  select, input[type="text"] {
+    padding: 10px;
+    font-size: 1rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    width: 100%;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 4px;
+  }
+  .controls > div {
+    min-width: 160px;
+    flex: 1;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.88rem;
+    margin-top: 16px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  td.wrap, th.wrap {
+    white-space: normal;
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  th.active {
+    color: var(--text);
+  }
+  th .arrow {
+    font-size: 0.75em;
+    margin-left: 4px;
+  }
+  td.num, th.num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 12px 0;
+  }
+  .chain-result {
+    margin-top: 16px;
+    font-size: 0.95rem;
+  }
+  .chain-result .total {
+    font-size: 1.3rem;
+    font-weight: 700;
+  }
+  .chain-result .unresolved {
+    color: var(--warn);
+  }
+  .chain-note {
+    color: var(--muted);
+    font-size: 0.82rem;
+    margin-top: 8px;
+  }
+  .chain-table td.goal {
+    font-weight: 600;
+    color: var(--accent);
+  }
+  footer {
+    color: var(--muted);
+    font-size: 0.78rem;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    margin-top: 32px;
+  }
+  footer p { margin: 0 0 6px; }
+  footer a { color: var(--text); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dinkum Licence Cost &amp; Prerequisite Planner</h1>
+  <p class="sub">Every licence level in Dinkum: Permit Point cost, skill requirement and prerequisite. Filter the table below, or pick a goal licence in the planner to see the full chain and total cost.</p>
+
+  <div class="panel">
+    <div class="controls">
+      <div>
+        <label for="family-select">Family</label>
+        <select id="family-select">
+          <option value="all">All families</option>
+        </select>
+      </div>
+      <div>
+        <label for="search-input">Search</label>
+        <input type="text" id="search-input" placeholder="Licence, item or recipe name">
+      </div>
+    </div>
+    <table id="licence-table">
+      <thead>
+        <tr>
+          <th data-key="family">Family<span class="arrow"></span></th>
+          <th class="num" data-key="level">Level<span class="arrow"></span></th>
+          <th class="num" data-key="cost">Cost<span class="arrow"></span></th>
+          <th data-key="skillNeeded">Skill needed<span class="arrow"></span></th>
+          <th data-key="licenceNeededRaw">Licence needed<span class="arrow"></span></th>
+          <th class="wrap">What it does</th>
+          <th class="wrap">Items unlocked</th>
+        </tr>
+      </thead>
+      <tbody id="licence-tbody"></tbody>
+    </table>
+    <div id="empty-msg" class="empty" style="display:none;">No licences match this filter.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Planner</h2>
+    <p class="sub" style="margin-bottom:16px;">Pick a goal licence &mdash; see every licence you need first, the skills you need, and the total Permit Points, with each licence counted once even if more than one chain needs it.</p>
+    <div class="controls">
+      <div>
+        <label for="planner-goal">Goal licence</label>
+        <select id="planner-goal"></select>
+      </div>
+    </div>
+    <div id="planner-output"></div>
+  </div>
+
+  <footer id="disclosure">
+    <p>Data source: <a href="https://bloxodes.com/wiki/dinkum/licences" target="_blank" rel="noopener">bloxodes.com/wiki/dinkum/licences</a> (page states "Updated on November 18, 2026"). Fetched 2026-12-01.</p>
+    <p>57 licence levels across 25 families parsed, no anomalies. Sum of all 57 costs: 102,550 Permit Points.</p>
+    <p>Single source; verify in game. Costs can change with game updates.</p>
+    <p>Fish and bugs: <a href="https://growaleaf.github.io/dinkum-reference/" target="_blank" rel="noopener">growaleaf.github.io/dinkum-reference</a>.</p>
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  var byName = {};
+  LICENCES.forEach(function (l) { byName[l.name] = l; });
+
+  function prereqText(l) {
+    return l.licenceNeededRaw || "—";
+  }
+
+  // ---- Table ----
+  var families = [];
+  LICENCES.forEach(function (l) {
+    if (families.indexOf(l.family) === -1) families.push(l.family);
+  });
+
+  var familySelect = document.getElementById("family-select");
+  families.forEach(function (f) {
+    var opt = document.createElement("option");
+    opt.value = f;
+    opt.textContent = f;
+    familySelect.appendChild(opt);
+  });
+
+  var searchInput = document.getElementById("search-input");
+  var tbody = document.getElementById("licence-tbody");
+  var emptyMsg = document.getElementById("empty-msg");
+  var headers = document.querySelectorAll("#licence-table th[data-key]");
+
+  var sortKey = "family";
+  var sortDir = 1;
+
+  function matchesSearch(l, q) {
+    if (!q) return true;
+    q = q.toLowerCase();
+    var haystack = [l.name, l.whatItDoes || "", l.newRecipes.join(" "), l.itemsUnlocked.join(" ")]
+      .join(" ")
+      .toLowerCase();
+    return haystack.indexOf(q) !== -1;
+  }
+
+  function currentRows() {
+    var family = familySelect.value;
+    var q = searchInput.value.trim();
+    var rows = LICENCES.filter(function (l) {
+      return (family === "all" || l.family === family) && matchesSearch(l, q);
+    });
+    rows = rows.slice();
+    rows.sort(function (a, b) {
+      var av = a[sortKey];
+      var bv = b[sortKey];
+      if (sortKey === "family") {
+        if (av === bv) return sortDir * (a.level - b.level);
+        return sortDir * String(av).localeCompare(String(bv));
+      }
+      if (typeof av === "string" || typeof bv === "string") {
+        return sortDir * String(av || "").localeCompare(String(bv || ""));
+      }
+      return sortDir * (av - bv);
+    });
+    return rows;
+  }
+
+  function render() {
+    var rows = currentRows();
+    tbody.innerHTML = "";
+    if (rows.length === 0) {
+      emptyMsg.style.display = "block";
+      return;
+    }
+    emptyMsg.style.display = "none";
+
+    rows.forEach(function (l) {
+      var tr = document.createElement("tr");
+
+      var tdFamily = document.createElement("td");
+      tdFamily.textContent = l.family;
+      tr.appendChild(tdFamily);
+
+      var tdLevel = document.createElement("td");
+      tdLevel.className = "num";
+      tdLevel.textContent = l.level;
+      tr.appendChild(tdLevel);
+
+      var tdCost = document.createElement("td");
+      tdCost.className = "num";
+      tdCost.textContent = l.cost.toLocaleString();
+      tr.appendChild(tdCost);
+
+      var tdSkill = document.createElement("td");
+      tdSkill.textContent = l.skillNeeded || "—";
+      tr.appendChild(tdSkill);
+
+      var tdLicence = document.createElement("td");
+      tdLicence.textContent = prereqText(l);
+      tr.appendChild(tdLicence);
+
+      var tdWhat = document.createElement("td");
+      tdWhat.className = "wrap";
+      tdWhat.textContent = l.whatItDoes || "—";
+      tr.appendChild(tdWhat);
+
+      var tdItems = document.createElement("td");
+      tdItems.className = "wrap";
+      tdItems.textContent = l.itemsUnlocked.length ? l.itemsUnlocked.join(", ") : "—";
+      tr.appendChild(tdItems);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  headers.forEach(function (th) {
+    th.addEventListener("click", function () {
+      var key = th.getAttribute("data-key");
+      if (sortKey === key) {
+        sortDir = -sortDir;
+      } else {
+        sortKey = key;
+        sortDir = key === "family" ? 1 : -1;
+      }
+      headers.forEach(function (h) {
+        h.classList.remove("active");
+        h.querySelector(".arrow").textContent = "";
+      });
+      th.classList.add("active");
+      th.querySelector(".arrow").textContent = sortDir === 1 ? "↑" : "↓";
+      render();
+    });
+  });
+
+  familySelect.addEventListener("change", render);
+  searchInput.addEventListener("input", render);
+  render();
+
+  // ---- Planner ----
+  var plannerGoal = document.getElementById("planner-goal");
+  var plannerOutput = document.getElementById("planner-output");
+
+  var sortedForGoal = LICENCES.slice().sort(function (a, b) {
+    if (a.family === b.family) return a.level - b.level;
+    return a.family.localeCompare(b.family);
+  });
+  sortedForGoal.forEach(function (l) {
+    var opt = document.createElement("option");
+    opt.value = l.name;
+    opt.textContent = l.name;
+    plannerGoal.appendChild(opt);
+  });
+
+  function renderPlanner() {
+    var goal = plannerGoal.value;
+    var result = resolveChain(goal);
+    plannerOutput.innerHTML = "";
+
+    var summary = document.createElement("div");
+    summary.className = "chain-result";
+
+    var totalLine = document.createElement("div");
+    totalLine.className = "total";
+    totalLine.textContent = result.totalCost.toLocaleString() + " Permit Points";
+    summary.appendChild(totalLine);
+
+    var countLine = document.createElement("div");
+    countLine.textContent = result.chain.length + " licence level(s) to buy, including the goal.";
+    summary.appendChild(countLine);
+
+    if (result.skills.length) {
+      var skillLine = document.createElement("div");
+      skillLine.textContent = "Skills needed along the way: " + result.skills.join(", ") + ".";
+      summary.appendChild(skillLine);
+    }
+
+    if (result.unresolved.length) {
+      var unresolvedLine = document.createElement("div");
+      unresolvedLine.className = "unresolved";
+      unresolvedLine.textContent =
+        "Could not resolve to a known licence entry (shown as text, not guessed): " +
+        result.unresolved.join("; ");
+      summary.appendChild(unresolvedLine);
+    }
+
+    plannerOutput.appendChild(summary);
+
+    var table = document.createElement("table");
+    table.className = "chain-table";
+    var thead = document.createElement("thead");
+    thead.innerHTML =
+      "<tr><th>Buy order</th><th>Licence</th><th class=\"num\">Cost</th><th>Skill needed</th></tr>";
+    table.appendChild(thead);
+    var tb = document.createElement("tbody");
+
+    result.chain.forEach(function (l, i) {
+      var tr = document.createElement("tr");
+
+      var tdOrder = document.createElement("td");
+      tdOrder.textContent = i + 1;
+      tr.appendChild(tdOrder);
+
+      var tdName = document.createElement("td");
+      tdName.textContent = l.name;
+      if (l.name === goal) tdName.classList.add("goal");
+      tr.appendChild(tdName);
+
+      var tdCost = document.createElement("td");
+      tdCost.className = "num";
+      tdCost.textContent = l.cost.toLocaleString();
+      tr.appendChild(tdCost);
+
+      var tdSkill = document.createElement("td");
+      tdSkill.textContent = l.skillNeeded || "—";
+      tr.appendChild(tdSkill);
+
+      tb.appendChild(tr);
+    });
+    table.appendChild(tb);
+    plannerOutput.appendChild(table);
+
+    var note = document.createElement("p");
+    note.className = "chain-note";
+    note.textContent =
+      "Buy order resolves every prerequisite first, including lower levels of the same family and " +
+      "all branches of a multi-licence requirement. Each licence is counted once even if several " +
+      "licences in the chain require it.";
+    plannerOutput.appendChild(note);
+  }
+
+  plannerGoal.addEventListener("change", renderPlanner);
+  renderPlanner();
+})();
+</script>
+</body>
+</html>
